@@ -328,7 +328,9 @@ class AgentSkillsEndpointTestCase(unittest.TestCase):
             "api.v1.endpoints.agent.asyncio.get_running_loop",
             side_effect=lambda: _ImmediateLoop(real_get_running_loop()),
         ):
-            payload = asyncio.run(agent.agent_chat(request)).model_dump()
+            db_mock = MagicMock()
+            db_mock.query().filter().first.return_value = None
+            payload = asyncio.run(agent.agent_chat(request, db=db_mock)).model_dump()
 
         mock_build_executor.assert_called_once_with(config, None)
         executor.chat.assert_called_once()

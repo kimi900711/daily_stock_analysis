@@ -1,3 +1,5 @@
+from datetime import date
+from src.storage import TradingJournal, TradingFramework
 # -*- coding: utf-8 -*-
 """
 Agent API endpoints.
@@ -9,7 +11,10 @@ import logging
 import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends
+from api.deps import get_db
+from sqlalchemy.orm import Session
+from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -146,7 +151,7 @@ async def get_strategies():
     )
 
 @router.post("/chat", response_model=ChatResponse)
-async def agent_chat(request: ChatRequest):
+async def agent_chat(request: ChatRequest, db: Session = Depends(get_db)):
     """
     Chat with the AI Agent.
     """
@@ -165,6 +170,24 @@ async def agent_chat(request: ChatRequest):
         # Direct assignment so caller-provided skills always take precedence
         # over any stale value carried in the context dict.
         ctx = dict(request.context or {})
+
+        user_id = 'default_user'
+        today = date.today()
+        journal = db.query(TradingJournal).filter(TradingJournal.user_id == user_id, TradingJournal.date == today).first()
+        framework = db.query(TradingFramework).filter(TradingFramework.user_id == user_id).first()
+
+        workspace_context = ""
+        if framework:
+            workspace_context += f"【核心交易框架】：\n{framework.content}\n\n"
+        if journal:
+            workspace_context += f"【今日交易复盘】：\n- 盘面扫描：{journal.market_scan}\n- 框架校准：{journal.framework_check}\n- 情绪监控：{journal.emotion_monitor}\n"
+            if journal.ai_lessons:
+                workspace_context += f"- AI教训：{journal.ai_lessons}\n"
+            if journal.ai_plan:
+                workspace_context += f"- 明日推演：{journal.ai_plan}\n"
+        if workspace_context:
+            ctx["workspace_context"] = f"作为严厉的AI交易教练，必须遵守：\n{workspace_context}"
+
         if skills is not None:
             ctx["skills"] = skills
 
@@ -371,7 +394,7 @@ async def agent_research(request: ResearchRequest):
 
 
 @router.post("/chat/stream")
-async def agent_chat_stream(request: ChatRequest):
+async def agent_chat_stream(request: ChatRequest, db: Session = Depends(get_db)):
     """
     Chat with the AI Agent, streaming progress via SSE.
     Each SSE event is a JSON object with a 'type' field:
@@ -394,6 +417,42 @@ async def agent_chat_stream(request: ChatRequest):
     # Direct assignment so caller-provided skills always take precedence.
     skills = request.effective_skills
     stream_ctx = dict(request.context or {})
+
+    user_id = 'default_user'
+    today = date.today()
+    journal = db.query(TradingJournal).filter(TradingJournal.user_id == user_id, TradingJournal.date == today).first()
+    framework = db.query(TradingFramework).filter(TradingFramework.user_id == user_id).first()
+
+    workspace_context = ""
+    if framework:
+        workspace_context += f"【核心交易框架】：\n{framework.content}\n\n"
+    if journal:
+        workspace_context += f"【今日交易复盘】：\n- 盘面扫描：{journal.market_scan}\n- 框架校准：{journal.framework_check}\n- 情绪监控：{journal.emotion_monitor}\n"
+        if journal.ai_lessons:
+            workspace_context += f"- AI教训：{journal.ai_lessons}\n"
+        if journal.ai_plan:
+            workspace_context += f"- 明日推演：{journal.ai_plan}\n"
+    if workspace_context:
+        stream_ctx["workspace_context"] = f"作为严厉的AI交易教练，必须遵守：\n{workspace_context}"
+
+
+        user_id = 'default_user'
+        today = date.today()
+        journal = db.query(TradingJournal).filter(TradingJournal.user_id == user_id, TradingJournal.date == today).first()
+        framework = db.query(TradingFramework).filter(TradingFramework.user_id == user_id).first()
+
+        workspace_context = ""
+        if framework:
+            workspace_context += f"【核心交易框架】：\n{framework.content}\n\n"
+        if journal:
+            workspace_context += f"【今日交易复盘】：\n- 盘面扫描：{journal.market_scan}\n- 框架校准：{journal.framework_check}\n- 情绪监控：{journal.emotion_monitor}\n"
+            if journal.ai_lessons:
+                workspace_context += f"- AI教训：{journal.ai_lessons}\n"
+            if journal.ai_plan:
+                workspace_context += f"- 明日推演：{journal.ai_plan}\n"
+        if workspace_context:
+            stream_ctx["workspace_context"] = f"作为严厉的AI交易教练，必须遵守：\n{workspace_context}"
+
     if skills is not None:
         stream_ctx["skills"] = skills
 
