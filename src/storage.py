@@ -1079,6 +1079,49 @@ class DecisionSignalFeedbackRecord(Base):
     updated_at = Column(DateTime, default=utc_naive_now, onupdate=utc_naive_now, index=True)
 
 
+
+
+class TradingJournal(Base):
+    """
+    用户结构化日历复盘记录
+    """
+    __tablename__ = 'trading_journals'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(64), nullable=False, index=True)
+    date = Column(Date, nullable=False, index=True)
+
+    # 结构化灵魂三问
+    market_scan = Column(Text, nullable=True) # 盘面扫描
+    framework_check = Column(Text, nullable=True) # 框架校准
+    emotion_monitor = Column(Text, nullable=True) # 情绪监控
+
+    # AI 提炼
+    ai_lessons = Column(Text, nullable=True) # 核心教训
+    ai_plan = Column(Text, nullable=True) # 明日推演预案
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint('user_id', 'date', name='uix_user_date_journal'),
+    )
+
+
+class TradingFramework(Base):
+    """
+    用户核心交易框架
+    """
+    __tablename__ = 'trading_frameworks'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(64), nullable=False, unique=True, index=True)
+    content = Column(Text, nullable=False) # 框架正文内容
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 class _DatabaseManagerMeta(type):
     """Serialize DatabaseManager construction across __new__ and __init__."""
 
